@@ -1,0 +1,16 @@
+[
+    {
+        "type": "metrics",
+        "dataset": "train",
+        "accuracy": 1.0,
+        "balanced_accuracy": 1.0,
+        "f1_macro": 1.0
+    },
+    {
+        "type": "metrics",
+        "dataset": "test",
+        "accuracy": 0.98,
+        "balanced_accuracy": 0.9799,
+        "f1_macro": 0.98
+    }
+]

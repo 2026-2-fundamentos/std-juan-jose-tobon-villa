@@ -1,3 +1,11 @@
+import gzip
+
+
+def _leer_registros():
+    with gzip.open("data/data.csv.gz", "rt", encoding="utf-8") as archivo:
+        return [linea.rstrip("\n").split("\t") for linea in archivo if linea.strip()]
+
+
 def pregunta_07():
     """
     Para cada valor distinto de la segunda columna (`value`), construya la
@@ -11,4 +19,7 @@ def pregunta_07():
         [(0, ["C"]), (1, ["E", "B", "E"]), (2, ["A", "E"]), ...]
     """
 
-    raise NotImplementedError
+    letras = {}
+    for fila in _leer_registros():
+        letras.setdefault(int(fila[1]), []).append(fila[0])
+    return sorted(letras.items())

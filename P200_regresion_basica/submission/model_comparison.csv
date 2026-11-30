@@ -1,0 +1,7 @@
+model,split,mae,rmse,r2
+linear,train,2.5515,3.3027,0.8194
+linear,test,2.4149,3.1658,0.8388
+linear_flexible,train,1.8801,2.6327,0.8853
+linear_flexible,test,1.8508,2.5214,0.8977
+mlp,train,1.944,2.7081,0.8786
+mlp,test,1.9811,2.6468,0.8873

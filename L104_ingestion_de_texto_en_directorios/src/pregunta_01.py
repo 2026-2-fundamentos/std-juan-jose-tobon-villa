@@ -1,3 +1,8 @@
+from pathlib import Path
+
+import pandas as pd
+
+
 def pregunta_01():
     """
     Las frases de este laboratorio no están en una tabla, sino en miles de
@@ -26,4 +31,18 @@ def pregunta_01():
         ...
     """
 
-    raise NotImplementedError
+    directorio_datos = Path("data")
+    directorio_salida = Path("submission")
+    directorio_salida.mkdir(parents=True, exist_ok=True)
+
+    for division in ["train", "test"]:
+        registros = []
+        directorio_division = directorio_datos / division
+        carpetas = sorted(p for p in directorio_division.iterdir() if p.is_dir())
+        for carpeta in carpetas:
+            for archivo in sorted(carpeta.glob("*.txt")):
+                frase = archivo.read_text(encoding="utf-8").strip()
+                registros.append({"phrase": frase, "target": carpeta.name})
+
+        dataset = pd.DataFrame(registros, columns=["phrase", "target"])
+        dataset.to_csv(directorio_salida / f"{division}_dataset.csv", index=False)

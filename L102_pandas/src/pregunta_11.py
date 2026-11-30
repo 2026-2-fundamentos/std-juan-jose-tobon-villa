@@ -1,3 +1,6 @@
+import pandas as pd
+
+
 def pregunta_11():
     """
     En `data/tbl1.tsv`, cada valor de la columna `c0` aparece en varias
@@ -15,4 +18,11 @@ def pregunta_11():
         ...
     """
 
-    raise NotImplementedError
+    tbl1 = pd.read_csv("data/tbl1.tsv", sep="\t")
+    resultado = (
+        tbl1.groupby("c0")["c4"]
+        .apply(lambda letras: ",".join(sorted(letras)))
+        .sort_index()
+        .reset_index()
+    )
+    return resultado[["c0", "c4"]]

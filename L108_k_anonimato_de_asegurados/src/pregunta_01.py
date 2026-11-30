@@ -1,3 +1,70 @@
+import json
+from pathlib import Path
+
+import pandas as pd
+
+K = 5
+
+ORIGINAL_QUASI_IDENTIFIERS = ["age", "sex", "bmi", "children", "region"]
+
+SCHEMES = {
+    "with_children": ["age_group", "sex", "bmi_group", "children_group", "region"],
+    "without_children": ["age_group", "sex", "bmi_group", "region"],
+}
+
+
+def _age_group(age):
+    if age < 30:
+        return "18-29"
+    if age < 40:
+        return "30-39"
+    if age < 50:
+        return "40-49"
+    return "50-64"
+
+
+def _bmi_group(bmi):
+    if bmi < 18.5:
+        return "bajo peso"
+    if bmi < 25:
+        return "normal"
+    if bmi < 30:
+        return "sobrepeso"
+    return "obesidad"
+
+
+def _children_group(children):
+    if children == 0:
+        return "0"
+    if children <= 2:
+        return "1-2"
+    return "3+"
+
+
+def _evaluar_esquema(df, quasi_identifiers):
+    tamanos = df.groupby(quasi_identifiers)["smoker"].transform("size")
+    publicados = df[tamanos >= K]
+
+    clases = df.groupby(quasi_identifiers).size()
+    diversidad = publicados.groupby(quasi_identifiers)["smoker"].nunique()
+    clases_sin_diversidad = diversidad[diversidad == 1]
+    tamanos_publicados = publicados.groupby(quasi_identifiers).size()
+
+    resumen = {
+        "quasi_identifiers": list(quasi_identifiers),
+        "equivalence_classes": int(len(clases)),
+        "k_before_suppression": int(clases.min()),
+        "suppressed_records": int(len(df) - len(publicados)),
+        "published_records": int(len(publicados)),
+        "published_classes": int(len(tamanos_publicados)),
+        "classes_without_smoker_diversity": int(len(clases_sin_diversidad)),
+        "records_without_smoker_diversity": int(
+            tamanos_publicados.loc[clases_sin_diversidad.index].sum()
+        ),
+    }
+    return resumen, publicados
+
+
 def pregunta_01():
     """
     Una aseguradora quiere publicar datos de sus afiliados para que un grupo
@@ -80,4 +147,46 @@ def pregunta_01():
         }
     """
 
-    raise NotImplementedError
+    df = pd.read_csv("data/insurance.csv.gz")
+
+    clases_originales = df.groupby(ORIGINAL_QUASI_IDENTIFIERS).size()
+
+    df["age_group"] = df["age"].map(_age_group)
+    df["bmi_group"] = df["bmi"].map(_bmi_group)
+    df["children_group"] = df["children"].map(_children_group)
+
+    esquemas = {}
+    publicados_por_esquema = {}
+    for nombre, quasi_identifiers in SCHEMES.items():
+        resumen, publicados = _evaluar_esquema(df, quasi_identifiers)
+        esquemas[nombre] = resumen
+        publicados_por_esquema[nombre] = publicados
+
+    seleccionado = min(esquemas, key=lambda n: esquemas[n]["suppressed_records"])
+    publicados = publicados_por_esquema[seleccionado]
+
+    report = {
+        "original_k": int(clases_originales.min()),
+        "original_unique_records": int((clases_originales == 1).sum()),
+        "schemes": esquemas,
+        "selected_scheme": seleccionado,
+        "mean_charges_original": round(float(df["charges"].mean()), 4),
+        "mean_charges_published": round(float(publicados["charges"].mean()), 4),
+        "smoker_rate_original": round(float((df["smoker"] == "yes").mean()), 4),
+        "smoker_rate_published": round(
+            float((publicados["smoker"] == "yes").mean()), 4
+        ),
+    }
+
+    directorio = Path("submission")
+    directorio.mkdir(parents=True, exist_ok=True)
+
+    columnas = SCHEMES[seleccionado] + ["smoker", "charges"]
+    publicados[columnas].to_csv(
+        directorio / "insurance_published.csv", index=False
+    )
+    (directorio / "privacy_report.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+
+    return report
